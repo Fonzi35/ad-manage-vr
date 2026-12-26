@@ -1,0 +1,103 @@
+<!doctype html><html lang="fr"><head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AD Manage - Visite VR</title><style>body{margin:0;background:#101c2a;color:white;font:15px Arial}#panel{position:absolute;top:12px;left:12px;max-width:360px;background:#142638e8;padding:16px;border-radius:12px;z-index:2}h2{margin:0 0 8px}p{line-height:1.4}button{padding:9px;border:0;border-radius:6px;margin:3px;background:#f0c24a;color:#17212a;font-weight:bold;cursor:pointer}small{color:#c7d4df}#status{color:#9ee6ac}</style></head><body><div id="panel"><h2>AD Delhaize Manage</h2><p>Version detaillee MM01 f : gondoles modulaires 1,33 m, vitrines 2,50/3,75 m, surgeles 3 a 5 portes, fruits et legumes et caisses. <b>Sur ordinateur :</b> souris pour regarder, touches ZQSD/WASD pour marcher. <b>Quest 3 :</b> bouton « ENTER VR », joystick gauche pour avancer, joystick droit pour tourner.</p><button id="reset">Retour à l'entrée</button><button id="overview">Vue d'ensemble (ordinateur)</button><p id="status">Chargement de la scène...</p><small>Version +10 % conservee. Plan mobilier MM01 f du 22/12/2026, implantation indicative avec dimensions catalogue par type de meuble. Eclairage 4000 K simule, non issu du plan. Carrelages apparents de 66 x 66 cm, mobilier et distances agrandis, hauteur des yeux rehaussee. Vue ordinateur : champ de vision reduit a 58 degres pour une perspective plus naturelle. En VR, echelle 1 unite = 1 metre. Implantation schématique basée sur le plan du 21/12/2026. Dimensions et hauteurs à confirmer. Nécessite HTTPS et une connexion Internet pour les bibliothèques 3D.</small></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}</script><script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
+import {VRButton} from 'https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/webxr/VRButton.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xc7d9e7);scene.fog=new THREE.Fog(0xc7d9e7,65,125);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');document.body.appendChild(renderer.domElement);document.body.appendChild(VRButton.createButton(renderer));
+scene.add(new THREE.HemisphereLight(0xffffff,0x748497,2.1));const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(15,35,10);scene.add(sun);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.08,180);const rig=new THREE.Group();rig.add(camera);scene.add(rig);const entrance=new THREE.Vector3(17.6,0,12.65);function reset(){rig.position.copy(entrance);rig.rotation.y=0;camera.position.set(0,1.815,0)}reset();
+const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.78});const mats={floor:mat(0xebe8e0),wall:mat(0xc7cfd4),shelf:mat(0x4b5863),top:mat(0x929da4),fridge:mat(0x9bcad4),counter:mat(0xbfc6c9),produce:mat(0x6c9a58),wood:mat(0xb78c5e),cold:mat(0xa7b6cb),pink:mat(0xcda5ad)};
+function box(x,y,z,w,h,d,m){const k=1.10;const o=new THREE.Mesh(new THREE.BoxGeometry(w*k,h*k,d*k),m);o.position.set(x*k,y*k,z*k);scene.add(o);return o}const W=48,D=30; // Ensemble du magasin agrandi de 10 %, carreaux apparents de 66 cm.
+// Carrelage gris fonce, dalles de 66 x 66 cm apres agrandissement de 10 %, joints fins.
+// Chaque repetition de la texture correspond maintenant a 0,66 m dans le monde 3D.
+const tileCanvas=document.createElement('canvas');tileCanvas.width=256;tileCanvas.height=256;
+const tileCtx=tileCanvas.getContext('2d');
+tileCtx.fillStyle='#55585b';tileCtx.fillRect(0,0,256,256);
+tileCtx.fillStyle='#34383b';tileCtx.fillRect(0,0,1,256);tileCtx.fillRect(0,0,256,1);
+const tileTexture=new THREE.CanvasTexture(tileCanvas);
+tileTexture.wrapS=THREE.RepeatWrapping;tileTexture.wrapT=THREE.RepeatWrapping;
+tileTexture.repeat.set(W/0.6,D/0.6);
+tileTexture.colorSpace=THREE.SRGBColorSpace;
+tileTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+const tileFloor=new THREE.Mesh(new THREE.PlaneGeometry(W*1.10,D*1.10),new THREE.MeshStandardMaterial({map:tileTexture,roughness:.87,metalness:0}));
+tileFloor.rotation.x=-Math.PI/2;tileFloor.position.y=-.002;scene.add(tileFloor);
+// Wall segments: front kept open for entrance and orientation.
+box(0,1.55,-15,48,3.1,.2,mats.wall);box(-24,1.55,0,.2,3.1,30,mats.wall);box(24,1.55,0,.2,3.1,30,mats.wall);box(-12,1.55,15,24,3.1,.2,mats.wall);box(7,1.55,15,14,3.1,.2,mats.wall);box(22,1.55,15,4,3.1,.2,mats.wall);
+// Plan mobilier AD Manage II MM01 f 22/12/2026 : implantation reconstituee, positions indicatives.
+// Ateliers sur la gauche, reserve au fond a droite.
+box(-19.6,1.5,-9,.18,3,12,mats.wall);box(-19.6,1.5,8,.18,3,14,mats.wall);
+for(const z of [-4.7, -2.1, 12])box(-21.8,1.5,z,4.2,3,.12,mats.wall);
+box(7,1.5,-10,.18,3,10,mats.wall);box(15.4,1.5,-5,17,.16,.16,mats.wall);
+box(11,1.35,-7.6,5.2,2.7,3.5,mats.cold);box(17,1.35,-7.6,5.2,2.7,3.5,mats.pink);
+// MM01 f: mobilier reconstruit par modules, dimensions catalogue indiquees sur le plan.
+const glass=new THREE.MeshStandardMaterial({color:0xb6dce7,transparent:true,opacity:.36,roughness:.12,metalness:.12,depthWrite:false});
+const led=new THREE.MeshBasicMaterial({color:0xfff6e5});
+const produceTop=new THREE.MeshStandardMaterial({color:0x638d43,roughness:.88});
+function gondola(x,z,modules=12,unit=1.33,depth=.80,height=1.8){
+ const w=modules*unit;
+ box(x,height/2,z,w,height,depth,mats.shelf);
+ for(let y=.23;y<height;y+=.31)box(x,y,z,w+.03,.045,depth+.1,mats.top);
+ for(let i=0;i<=modules;i++)box(x-w/2+i*unit,height/2,z,.025,height,depth+.06,mats.top);
+ box(x-w/2,.82,z,.10,1.64,depth+.12,mats.top);box(x+w/2,.82,z,.10,1.64,depth+.12,mats.top);
+}
+function coldCase(x,z,w,h=2,d=1.05,doors=0){
+ box(x,h/2,z,w,h,d,mats.fridge);
+ box(x,h-.10,z,w,.2,d,mats.shelf);
+ box(x,h*.54,z+d*.515,w-.09,h*.69,.035,glass);
+ const n=doors||Math.max(1,Math.round(w/1.1));
+ for(let i=1;i<n;i++)box(x-w/2+i*w/n,h*.54,z+d*.54,.035,h*.69,.05,mats.top);
+ for(let y=.38;y<h-.22;y+=.34)box(x,y,z+d*.52,w-.10,.025,.07,mats.top);
+ box(x,h-.23,z+d*.55,w-.08,.045,.06,led);
+}
+function freezer(x,z,w,doors){coldCase(x,z,w,2.065,1.02,doors);box(x,.09,z,w,.18,1.04,mats.shelf)}
+function produce(x,z,w=1.31,d=1.36){box(x,.55,z,w,1.1,d,mats.wood);box(x,1.12,z,w,.13,d,produceTop)}
+// Rayons centraux du plan, profondeur 80 cm et modules de 1,33 m.
+gondola(-6.7,-10.4,12);gondola(-6.7,-7.4,12);gondola(-6.7,-3.5,12);gondola(-6.7,-.45,12);
+gondola(-6.2,3.35,11);gondola(-10.3,6.1,4);gondola(-2.5,6.1,4);
+// Ilots de demonstration 1,36 x 0,90 m et rayons bas.
+for(const x of [-13.4,-5.0,2.5]){box(x,.45,10,1.36,.9,1.15,mats.wood);box(x,.94,10,1.36,.08,1.15,mats.top)}
+// Cremerie au mur du fond : 5 meubles de 3,75 x 2,00 m.
+for(const x of [-15.7,-11.85,-8,-4.15,-.3])coldCase(x,-13.75,3.75,2,1.05,5);
+// Retour cremerie 2,50 m, hauteur 1,60 m.
+coldCase(5.7,-11.7,2.5,1.6,.9,3);
+// Surgeles 5, 4 et 3 portes : longueurs selon nomenclature MM01 f.
+freezer(10.2,-1.4,3.905,5);freezer(14.3,-1.4,3.905,5);freezer(18.0,-1.4,3.124,4);
+freezer(10.0,2.45,3.905,5);freezer(13.5,2.45,2.343,3);freezer(16.0,2.45,2.343,3);freezer(18.6,2.45,2.343,3);
+// Meubles frais specifiques, longueurs de 2,50 et 3,75 m.
+coldCase(8.5,5.2,2.5,1.6,1.0,3);coldCase(12.5,5.2,3.75,1.6,1.0,5);coldCase(17,5.2,3.75,1.6,1.0,5);
+// Fruits et legumes : tables 131 x 136 cm, presentation et nebulisation.
+for(const x of [8.0,10.1,12.2,14.3])for(const z of [8.7,10.8])produce(x,z);
+for(const x of [16.7,18.8])produce(x,9.5,1.31,1.42);
+// Vitrines le long des murs et des ateliers : 2,50 et 3,75 m selon plan.
+coldCase(-17.9,6.8,3.75,1.6,.85,5);coldCase(-17.9,10.0,2.5,1.6,.85,3);
+for(const x of [-14.0,-10.15,-6.3,-2.45])coldCase(x,13.5,3.75,2.2,1.0,5);
+for(const x of [3.0,6.85,10.7,14.55])coldCase(x,13.5,3.75,1.6,1.0,5);
+// Zone caisse: quatre lignes et espace de self-checkout QS.
+for(const z of [-1.6,1.9,5.4,8.9]){
+ box(21.3,.48,z,2.8,.96,1.25,mats.counter);
+ box(22.25,1.07,z-.3,.55,.5,.43,mats.shelf);
+ box(20.35,.9,z+.25,.75,.13,.9,mats.wood);
+}
+for(const x of [18.7,20.6,22.5])box(x,.55,12,1.1,1.1,.8,mats.counter);
+// Eclairage commercial : plafonnier LED lineaire, blanc neutre 4000 K (hypothese).
+// Les panneaux lumineux sont visibles, l'eclairage ambiant reste optimise pour Quest 3.
+const lightBar=new THREE.MeshBasicMaterial({color:0xfff7e7});
+for(const x of [-15,-9,-3,3,9,15,21]){
+ for(const z of [-11,-5,1,7,12]){
+  if(x>8&&z<-5)continue; // reserve : autre implantation
+  box(x,3.95,z,3.4,.055,.13,lightBar);
+ }
+}
+for(const x of [11,17,21])for(const z of [-12,-8])box(x,3.95,z,2.6,.055,.13,lightBar);
+for(const x of [-12,0,12]){
+ const lamp=new THREE.PointLight(0xfff5e5,.65,19,2);lamp.position.set(x*1.1,3.75*1.1,1*1.1);scene.add(lamp);
+}
+// A few high-level overhead labels as geometry-backed sprites.
+function label(text,x,z){const c=document.createElement('canvas');c.width=512;c.height=96;const g=c.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,512,96);g.fillStyle='#20384a';g.font='bold 39px Arial';g.textAlign='center';g.fillText(text,256,61);const t=new THREE.CanvasTexture(c);const p=new THREE.Mesh(new THREE.PlaneGeometry(4.8*1.10,.9*1.10),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide}));p.position.set(x*1.10,3.45*1.10,z*1.10);scene.add(p)}label('BOULANGERIE',-21,-9);label('ATELIER',-21,6);label('RESERVE 187,8 m2',14,-12);label('FRUITS & LEGUMES',12,11);label('CAISSES',21,1);
+// Controls, desktop and VR thumbsticks.
+let yaw=0,pitch=0,drag=false,lx=0,ly=0,rx=0;const keys=new Set();addEventListener('keydown',e=>keys.add(e.key.toLowerCase()));addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));renderer.domElement.addEventListener('pointerdown',e=>{drag=true});addEventListener('pointerup',()=>drag=false);addEventListener('pointermove',e=>{if(!drag||renderer.xr.isPresenting)return;yaw-=e.movementX*.003;pitch=Math.max(-1.2,Math.min(1.2,pitch-e.movementY*.003));camera.rotation.set(pitch,yaw,0,'YXZ')});
+const ctrls=[renderer.xr.getController(0),renderer.xr.getController(1)];ctrls.forEach(c=>{rig.add(c);const pointer=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.45,6),new THREE.MeshBasicMaterial({color:0xf7c43b}));pointer.rotation.x=Math.PI/2;pointer.position.z=-.23;c.add(pointer)});
+const clock=new THREE.Clock();let overview=false;document.getElementById('reset').onclick=()=>{overview=false;reset();yaw=pitch=0;camera.rotation.set(0,0,0)};document.getElementById('overview').onclick=()=>{overview=!overview;if(overview){rig.position.set(0,31,33);camera.position.set(0,0,0);camera.rotation.set(-.72,0,0)}else reset()};
+renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);if(renderer.xr.isPresenting){overview=false;let sticks=[];for(const source of renderer.xr.getSession().inputSources){const gp=source.gamepad;if(gp&&gp.axes.length>=4)sticks.push({hand:source.handedness,axes:gp.axes})}lx=ly=rx=0;for(const s of sticks){const a=s.axes;const xx=a[a.length-2]||0,yy=a[a.length-1]||0;if(s.hand==='left'){lx=xx;ly=yy}else if(s.hand==='right')rx=xx}rig.position.y=.165;rig.rotation.y-=Math.abs(rx)>.17?rx*dt*1.5:0}else if(!overview){const forward=(keys.has('z')||keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0);const side=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('q')||keys.has('a')||keys.has('arrowleft')?1:0);ly=-forward;lx=side;rig.rotation.y=0;rig.position.y=0}
+if(!overview){const speed=3.63*dt;const heading=renderer.xr.isPresenting?rig.rotation.y:yaw;const f=renderer.xr.isPresenting?-ly:-ly;const s=lx;const dx=(Math.sin(heading)*f+Math.cos(heading)*s)*speed,dz=(-Math.cos(heading)*f+Math.sin(heading)*s)*speed;rig.position.x=Math.max(-25.19,Math.min(25.19,rig.position.x+dx));rig.position.z=Math.max(-15.07,Math.min(15.07,rig.position.z+dz))}renderer.render(scene,camera)});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});document.getElementById('status').textContent='Scène prête. En VR : utiliser le bouton ENTER VR en bas de page.';
+</script></body></html>
