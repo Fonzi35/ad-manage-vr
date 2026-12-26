@@ -1,0 +1,53 @@
+<!doctype html><html lang="fr"><head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AD Manage - Visite VR</title><style>body{margin:0;background:#101c2a;color:white;font:15px Arial}#panel{position:absolute;top:12px;left:12px;max-width:360px;background:#142638e8;padding:16px;border-radius:12px;z-index:2}h2{margin:0 0 8px}p{line-height:1.4}button{padding:9px;border:0;border-radius:6px;margin:3px;background:#f0c24a;color:#17212a;font-weight:bold;cursor:pointer}small{color:#c7d4df}#status{color:#9ee6ac}</style></head><body><div id="panel"><h2>AD Delhaize Manage</h2><p>Visite 3D indicative du magasin. <b>Sur ordinateur :</b> souris pour regarder, touches ZQSD/WASD pour marcher. <b>Quest 3 :</b> bouton « ENTER VR », joystick gauche pour avancer, joystick droit pour tourner.</p><button id="reset">Retour à l'entrée</button><button id="overview">Vue d'ensemble (ordinateur)</button><p id="status">Chargement de la scène...</p><small>Implantation schématique basée sur le plan du 21/12/2026. Dimensions et hauteurs à confirmer. Nécessite HTTPS et une connexion Internet pour les bibliothèques 3D.</small></div><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}</script><script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
+import {VRButton} from 'https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/webxr/VRButton.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xc7d9e7);scene.fog=new THREE.Fog(0xc7d9e7,65,125);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor');document.body.appendChild(renderer.domElement);document.body.appendChild(VRButton.createButton(renderer));
+scene.add(new THREE.HemisphereLight(0xffffff,0x748497,2.1));const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(15,35,10);scene.add(sun);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.08,180);const rig=new THREE.Group();rig.add(camera);scene.add(rig);const entrance=new THREE.Vector3(17,0,14);function reset(){rig.position.copy(entrance);rig.rotation.y=0;camera.position.set(0,1.65,0)}reset();
+const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.78});const mats={floor:mat(0xebe8e0),wall:mat(0xc7cfd4),shelf:mat(0x4b5863),top:mat(0x929da4),fridge:mat(0x9bcad4),counter:mat(0xbfc6c9),produce:mat(0x6c9a58),wood:mat(0xb78c5e),cold:mat(0xa7b6cb),pink:mat(0xcda5ad)};
+function box(x,y,z,w,h,d,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);scene.add(o);return o}const W=48,D=30;
+// Carrelage gris fonce, dalles de 60 x 60 cm, joints de 3 mm.
+// Chaque repetition de la texture correspond a 0,60 m dans le monde 3D.
+const tileCanvas=document.createElement('canvas');tileCanvas.width=256;tileCanvas.height=256;
+const tileCtx=tileCanvas.getContext('2d');
+tileCtx.fillStyle='#55585b';tileCtx.fillRect(0,0,256,256);
+tileCtx.fillStyle='#34383b';tileCtx.fillRect(0,0,2,256);tileCtx.fillRect(0,0,256,2);
+const tileTexture=new THREE.CanvasTexture(tileCanvas);
+tileTexture.wrapS=THREE.RepeatWrapping;tileTexture.wrapT=THREE.RepeatWrapping;
+tileTexture.repeat.set(W/0.6,D/0.6);
+tileTexture.colorSpace=THREE.SRGBColorSpace;
+tileTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+const tileFloor=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({map:tileTexture,roughness:.87,metalness:0}));
+tileFloor.rotation.x=-Math.PI/2;tileFloor.position.y=-.002;scene.add(tileFloor);
+// Wall segments: front kept open for entrance and orientation.
+box(0,1.55,-15,48,3.1,.2,mats.wall);box(-24,1.55,0,.2,3.1,30,mats.wall);box(24,1.55,0,.2,3.1,30,mats.wall);box(-12,1.55,15,24,3.1,.2,mats.wall);box(7,1.55,15,14,3.1,.2,mats.wall);box(22,1.55,15,4,3.1,.2,mats.wall);
+// Left workshops and preparation rooms.
+box(-19.6,1.5,-5,.16,3,20,mats.wall);for(const z of [-10,-3,5])box(-21.8,1.5,z,4.3,.09,.15,mats.wall);box(-19.6,1.5,9,.16,3,12,mats.wall);
+// Reserve rear right and cold chambers.
+box(7,1.5,-9,.18,3,12,mats.wall);box(15.5,1.5,-3,17,.18,.18,mats.wall);box(18,1.5,-8,.18,3,10,mats.wall);box(11,1.5,-6,6,2.7,3,mats.cold);box(17,1.5,-6,5,2.7,3,mats.pink);
+// Back perimeter refrigerators.
+for(let x=-14;x<6;x+=2.6)box(x,1,-13.8,2.4,2,.9,mats.fridge);
+// Grocery gondolas, central horizontal aisles.
+function gondola(x,z,w,d=1.1){box(x,.78,z,w,1.55,d,mats.shelf);box(x,1.59,z,w,.07,d,mats.top);for(let k=-1;k<=1;k++)box(x,.42+k*.35,z,w,.045,d+.07,mats.top)}
+for(const z of [-11,-7,-2,2])gondola(-7,z,17);gondola(-5,6,13);for(const x of [-13,-5,3])gondola(x,10,4.6,1.5);
+// Produce near front-middle.
+for(const x of [6,10,14]){box(x,.65,9,1.8,1.3,2,mats.wood);box(x,1.35,9,1.8,.15,2,mats.produce)}
+// Chilled aisles and frozen food on right.
+for(const z of [-1,3]){box(14,1,z,11,2,1.4,mats.fridge);box(14,2.04,z,11,.08,1.4,mats.top)}
+for(const x of [8,13,18])box(x,.9,7,1.5,1.8,2.6,mats.cold);
+// Checkout lanes to the right.
+for(const z of [-1,3,7]){box(21.3,.53,z,2.9,1.05,1.1,mats.counter);box(22.2,1.1,z-.35,.5,.5,.4,mats.shelf)}
+box(20.5,.6,12,5,1.2,2,mats.wood);
+// Front service counters.
+for(const x of [-14,-10,-6,-2,3,8,13])box(x,.9,13.8,3.5,1.8,1,mats.fridge);
+// A few high-level overhead labels as geometry-backed sprites.
+function label(text,x,z){const c=document.createElement('canvas');c.width=512;c.height=96;const g=c.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,512,96);g.fillStyle='#20384a';g.font='bold 39px Arial';g.textAlign='center';g.fillText(text,256,61);const t=new THREE.CanvasTexture(c);const p=new THREE.Mesh(new THREE.PlaneGeometry(4.8,.9),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide}));p.position.set(x,3.45,z);scene.add(p)}label('BOULANGERIE',-21,-9);label('BOUCHERIE',-21,6);label('RESERVE',14,-12);label('FRUITS & LEGUMES',12,11);label('CAISSES',21,1);
+// Controls, desktop and VR thumbsticks.
+let yaw=0,pitch=0,drag=false,lx=0,ly=0,rx=0;const keys=new Set();addEventListener('keydown',e=>keys.add(e.key.toLowerCase()));addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));renderer.domElement.addEventListener('pointerdown',e=>{drag=true});addEventListener('pointerup',()=>drag=false);addEventListener('pointermove',e=>{if(!drag||renderer.xr.isPresenting)return;yaw-=e.movementX*.003;pitch=Math.max(-1.2,Math.min(1.2,pitch-e.movementY*.003));camera.rotation.set(pitch,yaw,0,'YXZ')});
+const ctrls=[renderer.xr.getController(0),renderer.xr.getController(1)];ctrls.forEach(c=>{rig.add(c);const pointer=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.45,6),new THREE.MeshBasicMaterial({color:0xf7c43b}));pointer.rotation.x=Math.PI/2;pointer.position.z=-.23;c.add(pointer)});
+const clock=new THREE.Clock();let overview=false;document.getElementById('reset').onclick=()=>{overview=false;reset();yaw=pitch=0;camera.rotation.set(0,0,0)};document.getElementById('overview').onclick=()=>{overview=!overview;if(overview){rig.position.set(0,31,33);camera.position.set(0,0,0);camera.rotation.set(-.72,0,0)}else reset()};
+renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);if(renderer.xr.isPresenting){overview=false;let sticks=[];for(const source of renderer.xr.getSession().inputSources){const gp=source.gamepad;if(gp&&gp.axes.length>=4)sticks.push({hand:source.handedness,axes:gp.axes})}lx=ly=rx=0;for(const s of sticks){const a=s.axes;const xx=a[a.length-2]||0,yy=a[a.length-1]||0;if(s.hand==='left'){lx=xx;ly=yy}else if(s.hand==='right')rx=xx}rig.rotation.y-=Math.abs(rx)>.17?rx*dt*1.5:0}else if(!overview){const forward=(keys.has('z')||keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0);const side=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('q')||keys.has('a')||keys.has('arrowleft')?1:0);ly=-forward;lx=side;rig.rotation.y=0}
+if(!overview){const speed=3.3*dt;const heading=renderer.xr.isPresenting?rig.rotation.y:yaw;const f=renderer.xr.isPresenting?-ly:-ly;const s=lx;const dx=(Math.sin(heading)*f+Math.cos(heading)*s)*speed,dz=(-Math.cos(heading)*f+Math.sin(heading)*s)*speed;rig.position.x=Math.max(-22.9,Math.min(22.9,rig.position.x+dx));rig.position.z=Math.max(-13.7,Math.min(13.7,rig.position.z+dz))}renderer.render(scene,camera)});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});document.getElementById('status').textContent='Scène prête. En VR : utiliser le bouton ENTER VR en bas de page.';
+</script></body></html>
